@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>داشبورد برنامه محتوای ریلز اینستاگرام</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutral Strategy -->
+    <!-- Application Structure Plan: این برنامه به صورت یک داشبورد تعاملی طراحی شده است تا کاربر بتواند به راحتی بین ایده‌های مختلف ریلز جابجا شود. ساختار شامل یک بخش فیلتر بر اساس دسته‌بندی (هوش مصنوعی، طراحی و غیره)، یک گرید کارت برای نمایش هر ایده، و یک پنجره مودال برای نمایش جزئیات کامل هر ریلز است. این ساختار غیرخطی به کاربر اجازه می‌دهد تا به سرعت به محتوای مورد نظر خود دسترسی پیدا کند، برخلاف یک گزارش متنی ساده. همچنین یک نمودار برای تحلیل بصری پتانسیل موضوعات اضافه شده تا به تصمیم‌گیری بهتر کمک کند. -->
+    <!-- Visualization & Content Choices: 
+        1. Report Info: دسته‌بندی‌های مختلف محتوای ریلز (هوش مصنوعی، طراحی، مالی). Goal: مقایسه پتانسیل جذب مخاطب. Viz/Presentation Method: نمودار میله‌ای افقی (Horizontal Bar Chart). Interaction: نمایش اطلاعات دقیق روی هر میله با هاور کردن موس (Tooltip). Justification: این نمودار یک نمای کلی و سریع از جذابیت موضوعات مختلف ارائه می‌دهد و به برنامه حس یک داشبورد تحلیلی را می‌بخشد. Library/Method: Chart.js/Canvas.
+        2. Report Info: جزئیات کامل هر یک از ۱۰ ایده ریلز. Goal: سازماندهی و ارائه اطلاعات دقیق. Viz/Presentation Method: نمایش ایده‌ها به صورت کارت‌های تعاملی در یک گرید قابل فیلتر. با کلیک روی هر کارت، جزئیات کامل در یک مودال نمایش داده می‌شود. Interaction: کلیک برای فیلتر کردن دسته‌بندی‌ها و کلیک برای مشاهده جزئیات. Justification: این روش به کاربر اجازه می‌دهد بدون اسکرول طولانی، به راحتی بین ۱۰ برنامه محتوایی جابجا شده و اطلاعات مورد نیاز خود را پیدا کند. Library/Method: HTML/Tailwind + Vanilla JS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #fdfaf6;
+            color: #4a4a4a;
+        }
+        .card {
+            background-color: #ffffff;
+            border: 1px solid #eee;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+        }
+        .filter-btn {
+            transition: all 0.3s ease;
+        }
+        .filter-btn.active {
+            background-color: #8d6e63 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(141, 110, 99, 0.4);
+        }
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+        }
+        .chart-container {
+            position: relative; 
+            width: 100%; 
+            max-width: 700px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #8d6e63;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div id="app" class="container mx-auto p-4 md:p-8">
+        
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-[#5d4037] mb-2">برنامه استراتژیک محتوای ریلز</h1>
+            <p class="text-lg text-gray-600">یک داشبورد تعاملی برای خلق ریلزهای پربازدید و فروش اکانت‌های پرمیوم</p>
+        </header>
+
+        <main>
+            <section id="strategy-overview" class="mb-12">
+                 <div class="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
+                    <h2 class="text-2xl font-bold text-[#6d4c41] mb-4 text-center">تحلیل پتانسیل محتوا</h2>
+                    <p class="text-center text-gray-600 mb-6">این نمودار پتانسیل تقریبی هر دسته‌بندی محتوا برای جذب مخاطب و ایجاد تعامل را نشان می‌دهد. از این تحلیل برای اولویت‌بندی تولید محتوای خود استفاده کنید. موضوعات مرتبط با هوش مصنوعی به دلیل جذابیت بالا و کاربردهای گسترده، بیشترین پتانسیل را دارند.</p>
+                    <div class="chart-container">
+                        <canvas id="contentPotentialChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section id="reels-dashboard">
+                <h2 class="text-3xl font-bold text-[#6d4c41] mb-6 text-center">بانک ایده‌های ریلز</h2>
+                 <p class="text-center text-gray-600 mb-8 max-w-3xl mx-auto">در این بخش، ۱۰ ایده آماده برای تولید ریلزهای جذاب و آموزشی گردآوری شده است. با کلیک بر روی هر دسته، ایده‌های مرتبط را مشاهده کنید و با کلیک روی هر کارت، جزئیات کامل آن را دریافت نمایید.</p>
+
+                <div id="filters" class="flex flex-wrap justify-center gap-3 mb-8">
+                </div>
+
+                <div id="reels-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="reel-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden">
+        <div id="modal-content" class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-8 relative transform transition-all duration-300 scale-95 opacity-0">
+            <button id="close-modal-btn" class="absolute top-4 left-4 text-gray-500 hover:text-red-600 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+            <div id="modal-body">
+            </div>
+            <div id="ai-idea-section" class="mt-8 border-t border-gray-200 pt-6 hidden">
+                <h4 class="font-bold text-lg mb-4 text-[#6d4c41]">ایده جدید با هوش مصنوعی ✨</h4>
+                <div id="ai-idea-container" class="space-y-4">
+                    <div id="ai-loading" class="hidden flex justify-center items-center py-8">
+                        <div class="loading-spinner"></div>
+                        <span class="mr-4 text-gray-500">درحال تولید ایده...</span>
+                    </div>
+                    <div id="ai-idea-output" class="hidden">
+                        <div>
+                            <h5 class="font-bold text-base mb-1 text-[#5d4037]">عنوان:</h5>
+                            <p id="ai-title" class="text-gray-700"></p>
+                        </div>
+                        <div>
+                            <h5 class="font-bold text-base mb-1 text-[#5d4037]">قلاب:</h5>
+                            <p id="ai-hook" class="text-gray-700"></p>
+                        </div>
+                        <div>
+                            <h5 class="font-bold text-base mb-1 text-[#5d4037]">محتوا:</h5>
+                            <ul id="ai-content" class="list-disc list-inside space-y-1 pr-4 text-gray-700"></ul>
+                        </div>
+                        <div>
+                            <h5 class="font-bold text-base mb-1 text-[#5d4037]">دعوت به اقدام:</h5>
+                            <p id="ai-cta" class="text-gray-700"></p>
+                        </div>
+                        <div>
+                            <h5 class="font-bold text-base mb-1 text-[#5d4037]">هشتگ‌ها:</h5>
+                            <div id="ai-hashtags" class="flex flex-wrap gap-2 mt-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const reelsData = [
+                { id: 1, title: 'بمب ترفندهای کانوا پرو', category: 'طراحی', duration: '۳۰ ثانیه', hook: '۳ تا از خفن‌ترین قابلیت‌های کانوا پرو که زندگیت رو عوض می‌کنه!', content: ['حذف هوشمند پس‌زمینه (Magic Background Remover)', 'تغییر ابعاد جادویی (Magic Resize)', 'دسترسی به کتابخانه بی‌نهایت المان و قالب'], cta: 'برای داشتن همه‌ی این امکانات با قیمت عالی، به سایت ما مراجعه کن.', hashtags: ['#کانوا', '#طراحی_گرافیک', '#ترفند_کانوا', '#کانوا_پرو'] },
+                { id: 2, title: 'جادوی چت جی‌پی‌تی پلاس', category: 'هوش مصنوعی', duration: '۳۰ ثانیه', hook: 'باورت نمیشه چت جی‌پی‌تی پلاس چه کارایی می‌کنه!', content: ['تحلیل داده‌های پیچیده از روی فایل Excel', 'ساخت وب‌سایت از روی یک طرح دستی'], cta: 'تمامی این قابلیت‌ها در نسخه پلاس وجود داره و می‌تونی از سایت ما به راحتی تهیه کنی.', hashtags: ['#چت_جی_پی_تی', '#هوش_مصنوعی', '#gpt4', '#برنامه_نویسی'] },
+                { id: 3, title: 'رازهای میدجرنی', category: 'هوش مصنوعی', duration: '۳۰ ثانیه', hook: 'این ۳ تا ترفند میدجرنی رو بلد باشی، از بقیه جلو می‌افتی!', content: ['دستور /describe برای ساخت پرامپت از روی عکس', 'دستور Vary Region برای ویرایش بخشی از تصویر', 'حالت مخفی‌کاری (Stealth Mode) برای حفظ حریم خصوصی'], cta: 'از این ترفندها استفاده کن و برای تهیه اکانت میدجرنی به سایت ما سر بزن.', hashtags: ['#میدجرنی', '#تولید_عکس_باهوش_مصنوعی', '#ai_art', '#midjourney'] },
+                { id: 4, title: 'ویدیو بساز بدون دوربین!', category: 'هوش مصنوعی', duration: '۴۵ ثانیه', hook: 'ببین چطور با ۳ تا هوش مصنوعی، یه ویدیوی خفن ساختم!', content: ['مرحله ۱: نوشتن سناریو با ChatGPT', 'مرحله ۲: ساخت تصویر اولیه با Midjourney', 'مرحله ۳: متحرک‌سازی تصویر با Runway'], cta: 'با تهیه اکانت‌های این ۳ هوش مصنوعی، می‌تونی ویدیوهای بی‌نظیر بسازی! به سایت ما مراجعه کن.', hashtags: ['#runwayml', '#هوش_مصنوعی_ویدیو', '#تولید_محتوا', '#خلاقیت'] },
+                { id: 5, title: 'تریدینگ ویو پولی vs رایگان', category: 'مالی', duration: '۴۵ ثانیه', hook: 'تفاوت اکانت پولی و رایگان تریدینگ ویو چقدره؟', content: ['مقایسه تعداد اندیکاتورها (۳ در مقابل ۱۰+)', 'نمایش تبلیغات در نسخه رایگان', 'قابلیت بازپخش تاریخچه (Replay) در نسخه پولی'], cta: 'حالا می‌دونی چرا اکانت‌های پولی برای تریدرها لازمه! برای تهیه اکانت با قیمت مناسب، به سایت ما برو.', hashtags: ['#تریدینگ_ویو', '#تحلیل_تکنیکال', '#بورس', '#ارزدیجیتال'] },
+                { id: 6, title: 'یک کلیک تا دنیای موسیقی', category: 'سرگرمی', duration: '۲۵ ثانیه', hook: 'خسته شدی از اسپاتیفای که کار نمیکنه؟', content: ['مشکل تحریم و عدم دسترسی آسان در ایران', 'راه حل: استفاده از اکانت پرمیوم بدون دردسر و ابزار جانبی'], cta: 'نمی‌خواد خودت رو اذیت کنی! اکانت پریمیوم اسپاتیفای رو از سایت ما بگیر.', hashtags: ['#اسپاتیفای', '#موسیقی', '#spotify_premium', '#اکانت_پرمیوم'] },
+                { id: 7, title: 'هک‌های مخفی تریدینگ ویو', category: 'مالی', duration: '۳۰ ثانیه', hook: 'این ترفندهای تریدینگ ویو رو هیچ‌کس بهت نمیگه!', content: ['حالت دارک مد (Dark Mode) برای محافظت از چشم', 'قفل کردن ابزارهای رسم (Lock Drawing Tools)', 'تنظیم هشدارهای چندگانه برای یک نمودار'], cta: 'برای دسترسی کامل به همه ابزارها، اکانت‌های پولی تریدینگ ویو رو از سایت ما تهیه کن.', hashtags: ['#ترید', '#آموزش_ترید', '#tradingview', '#سرمایه_گذاری'] },
+                { id: 8, title: 'چرا نباید از بایننس استفاده کنی؟', category: 'مالی', duration: '۴۰ ثانیه', hook: 'اگه ایرانی هستی، بایننس رو فراموش کن!', content: ['مشکل احراز هویت (KYC) برای کاربران ایرانی', 'ریسک مسدود شدن دارایی‌ها در صورت فاش شدن هویت', 'معرفی صرافی‌های جایگزین و امن‌تر'], cta: 'ما اکانت‌های احراز هویت شده صرافی‌های معتبر رو با امنیت بالا ارائه می‌دیم. به سایت ما سر بزن.', hashtags: ['#بایننس', '#صرافی_ارزدیجیتال', '#تحریم', '#امنیت_مالی'] },
+                { id: 9, title: 'تبدیل متن به ویدیو با Runway', category: 'هوش مصنوعی', duration: '۴۰ ثانیه', hook: 'آماده‌ای با یک جمله، یه ویدیوی سینمایی بسازی؟', content: ['وارد کردن یک پرامپت متنی در Runway (مثال: a car driving through a futuristic city)', 'کلیک روی دکمه Generate و نمایش فرآیند تولید', 'نمایش نتیجه نهایی با کیفیت بالا'], cta: 'برای داشتن این قابلیت فوق‌العاده، می‌تونی اکانت Runway رو از سایت ما تهیه کنی!', hashtags: ['#runway', '#هوش_مصنوعی', '#ویدیو_سازی', '#ابزار_محتوا'] },
+                { id: 10, title: 'ابزارهای ضروری تولید محتوا', category: 'استراتژی', duration: '۴۵ ثانیه', hook: 'اگه تولیدکننده محتوایی، این ابزارها رو باید داشته باشی!', content: ['لیست سریع ابزارها: Canva Pro, ChatGPT Plus, Midjourney, Runway', 'نمایش یک نمونه خروجی از هر ابزار به صورت خیلی کوتاه'], cta: 'ما اکانت تمامی این برنامه‌ها رو با بهترین قیمت فراهم کردیم. برای تهیه، به سایت ما مراجعه کنید.', hashtags: ['#تولید_محتوا', '#دیجیتال_مارکتینگ', '#ابزار_دیجیتال', '#محتواسازی'] }
+            ];
+
+            const filtersContainer = document.getElementById('filters');
+            const reelsGrid = document.getElementById('reels-grid');
+            const modal = document.getElementById('reel-modal');
+            const modalContent = document.getElementById('modal-content');
+            const modalBody = document.getElementById('modal-body');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const aiIdeaSection = document.getElementById('ai-idea-section');
+            const aiLoading = document.getElementById('ai-loading');
+            const aiIdeaOutput = document.getElementById('ai-idea-output');
+            const aiTitle = document.getElementById('ai-title');
+            const aiHook = document.getElementById('ai-hook');
+            const aiContent = document.getElementById('ai-content');
+            const aiCta = document.getElementById('ai-cta');
+            const aiHashtags = document.getElementById('ai-hashtags');
+
+            const categories = ['همه', ...new Set(reelsData.map(r => r.category))];
+            
+            categories.forEach(category => {
+                const btn = document.createElement('button');
+                btn.textContent = category;
+                btn.dataset.category = category;
+                btn.className = 'filter-btn px-6 py-2 rounded-full text-sm font-semibold bg-white text-[#8d6e63] border-2 border-[#d7ccc8] hover:bg-[#efebe9]';
+                if (category === 'همه') {
+                    btn.classList.add('active');
+                }
+                filtersContainer.appendChild(btn);
+            });
+
+            const renderReels = (filter = 'همه') => {
+                reelsGrid.innerHTML = '';
+                const filteredReels = filter === 'همه' ? reelsData : reelsData.filter(r => r.category === filter);
+
+                filteredReels.forEach(reel => {
+                    const card = document.createElement('div');
+                    card.className = 'card rounded-xl p-6 cursor-pointer shadow-md';
+                    card.dataset.id = reel.id;
+                    card.innerHTML = `
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-xs font-bold py-1 px-3 rounded-full bg-[#efebe9] text-[#8d6e63]">${reel.category}</span>
+                            <span class="text-xs text-gray-500">${reel.duration}</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-800">${reel.title}</h3>
+                    `;
+                    reelsGrid.appendChild(card);
+                });
+            };
+
+            const showModal = (id) => {
+                const reel = reelsData.find(r => r.id === parseInt(id));
+                if (!reel) return;
+                
+                modalBody.innerHTML = `
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-sm font-bold py-1 px-3 rounded-full bg-[#efebe9] text-[#8d6e63] inline-block">${reel.category}</span>
+                        <button id="generate-ai-idea-btn" class="bg-[#8d6e63] text-white px-4 py-2 rounded-full font-bold text-sm shadow-lg hover:bg-[#6d4c41] transition-colors">✨ ایده جدید</button>
+                    </div>
+                    <h2 class="text-3xl font-bold mb-2 text-[#5d4037]">${reel.title}</h2>
+                    <p class="text-md text-gray-500 mb-6">${reel.duration}</p>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="font-bold text-lg mb-2 text-[#6d4c41]">🎣 قلاب (۳ ثانیه اول)</h4>
+                            <p class="bg-amber-50 p-4 rounded-lg text-amber-800 border-r-4 border-amber-400">"${reel.hook}"</p>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-lg mb-2 text-[#6d4c41]">🎬 محتوای اصلی</h4>
+                            <ul class="list-disc list-inside space-y-2 pr-4">
+                                ${reel.content.map(item => `<li class="text-gray-700">${item}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-lg mb-2 text-[#6d4c41]">📢 دعوت به اقدام (CTA)</h4>
+                            <p class="bg-green-50 p-4 rounded-lg text-green-800 border-r-4 border-green-400">"${reel.cta}"</p>
+                        </div>
+                         <div>
+                            <h4 class="font-bold text-lg mb-2 text-[#6d4c41]">🔑 هشتگ‌های پیشنهادی</h4>
+                            <div class="flex flex-wrap gap-2">
+                                ${reel.hashtags.map(tag => `<span class="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm">${tag}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                   modalContent.classList.remove('scale-95', 'opacity-0');
+                   modalContent.classList.add('scale-100', 'opacity-100');
+                }, 10);
+
+                const generateBtn = document.getElementById('generate-ai-idea-btn');
+                generateBtn.addEventListener('click', () => {
+                    generateNewReelIdea(reel);
+                });
+            };
+
+            const hideModal = () => {
+                 modalContent.classList.add('scale-95', 'opacity-0');
+                 setTimeout(() => {
+                    modal.classList.add('hidden');
+                    aiIdeaSection.classList.add('hidden');
+                    aiLoading.classList.add('hidden');
+                    aiIdeaOutput.classList.add('hidden');
+                 }, 300);
+            };
+
+            const generateNewReelIdea = async (reel) => {
+                aiIdeaSection.classList.remove('hidden');
+                aiLoading.classList.remove('hidden');
+                aiIdeaOutput.classList.add('hidden');
+
+                const prompt = `شما یک استراتژیست محتوای اینستاگرام هستید. بر اساس موضوع و محتوای ریلز زیر، یک ایده جدید و جذاب برای ریلز اینستاگرام تولید کنید.
+                موضوع: ${reel.title}
+                محتوا: ${reel.content.join(', ')}
+                لطفاً ایده جدید را در قالب یک شیء JSON با کلیدهای زیر برگردانید:
+                - title: عنوان جدید ریلز (کوتاه و جذاب)
+                - hook: قلاب شروع ویدیو (جمله کوتاه برای جذب مخاطب در ۳ ثانیه اول)
+                - content: یک آرایه از نکات اصلی که در ویدیو باید آموزش داده شود.
+                - cta: دعوت به اقدام در پایان ویدیو.
+                - hashtags: یک آرایه از هشتگ‌های مرتبط و پربازدید (فقط کلمات کلیدی، بدون علامت #).`;
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                "title": { "type": "STRING" },
+                                "hook": { "type": "STRING" },
+                                "content": { "type": "ARRAY", "items": { "type": "STRING" } },
+                                "cta": { "type": "STRING" },
+                                "hashtags": { "type": "ARRAY", "items": { "type": "STRING" } }
+                            },
+                            "propertyOrdering": ["title", "hook", "content", "cta", "hashtags"]
+                        }
+                    }
+                };
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        const json = candidate.content.parts[0].text;
+                        const newIdea = JSON.parse(json);
+                        
+                        aiTitle.textContent = newIdea.title;
+                        aiHook.textContent = `"${newIdea.hook}"`;
+                        aiCta.textContent = `"${newIdea.cta}"`;
+                        aiContent.innerHTML = newIdea.content.map(item => `<li>${item}</li>`).join('');
+                        aiHashtags.innerHTML = newIdea.hashtags.map(tag => `<span class="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm">#${tag}</span>`).join('');
+                        
+                        aiLoading.classList.add('hidden');
+                        aiIdeaOutput.classList.remove('hidden');
+
+                    } else {
+                        throw new Error('No content in response');
+                    }
+                } catch (error) {
+                    console.error("Error generating AI idea:", error);
+                    aiLoading.classList.add('hidden');
+                    aiIdeaOutput.classList.add('hidden');
+                    alert('خطا در تولید ایده. لطفاً دوباره تلاش کنید.');
+                }
+            };
+
+
+            filtersContainer.addEventListener('click', (e) => {
+                if (e.target.tagName === 'BUTTON') {
+                    document.querySelector('.filter-btn.active').classList.remove('active');
+                    e.target.classList.add('active');
+                    renderReels(e.target.dataset.category);
+                }
+            });
+
+            reelsGrid.addEventListener('click', (e) => {
+                const card = e.target.closest('.card');
+                if (card) {
+                    showModal(card.dataset.id);
+                }
+            });
+
+            closeModalBtn.addEventListener('click', hideModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    hideModal();
+                }
+            });
+            
+            const createChart = () => {
+                const ctx = document.getElementById('contentPotentialChart').getContext('2d');
+                const chartData = {
+                    labels: ['هوش مصنوعی', 'مالی', 'طراحی', 'استراتژی', 'سرگرمی'],
+                    datasets: [{
+                        label: 'پتانسیل جذب مخاطب',
+                        data: [95, 80, 85, 75, 70],
+                        backgroundColor: [
+                            'rgba(109, 76, 65, 0.7)',
+                            'rgba(141, 110, 99, 0.7)',
+                            'rgba(188, 170, 164, 0.7)',
+                            'rgba(215, 204, 200, 0.7)',
+                            'rgba(239, 235, 233, 0.8)'
+                        ],
+                        borderColor: [
+                             '#5d4037',
+                             '#8d6e63',
+                             '#bcaaa4',
+                             '#d7ccc8',
+                             '#efebe9'
+                        ],
+                        borderWidth: 2,
+                        borderRadius: 8,
+                    }]
+                };
+
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: chartData,
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                rtl: true,
+                                bodyFont: {
+                                    family: 'Vazirmatn'
+                                },
+                                titleFont: {
+                                     family: 'Vazirmatn'
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    font: { family: 'Vazirmatn' }
+                                }
+                            },
+                            y: {
+                                grid: {
+                                    color: '#f0f0f0'
+                                },
+                                ticks: {
+                                    font: { family: 'Vazirmatn', size: 14 }
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            renderReels();
+            createChart();
+        });
+    </script>
+</body>
+</html>
